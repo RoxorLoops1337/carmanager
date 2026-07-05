@@ -138,6 +138,14 @@ select,input[type=text]{background:var(--card2);color:var(--txt);border:1px soli
 .plate{display:inline-block;background:#d5001c;color:#fff;font-weight:bold;border-radius:4px;
   padding:1px 7px;font-family:monospace;letter-spacing:1px;border:1px solid #fff}
 .tablebtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.art{width:100%;display:block;border-radius:14px;border:1px solid var(--edge2);
+  margin:0 0 10px;box-shadow:var(--shadow)}
+.art.ev{margin:8px 0 4px;border-radius:12px}
+.artface{width:78px;height:104px;object-fit:cover;border-radius:12px;flex:0 0 auto;
+  border:1px solid var(--edge2);box-shadow:0 4px 10px rgba(0,0,0,.45)}
+.hero{margin:14px 0 6px}
+.hero img{width:100%;display:block;border-radius:18px;border:1px solid var(--edge2);
+  box-shadow:var(--shadow),0 0 30px rgba(255,47,126,.12)}
 hr{border:none;border-top:1px dashed var(--edge);margin:10px 0}
 ::-webkit-scrollbar{width:9px}
 ::-webkit-scrollbar-thumb{background:#443659;border-radius:6px}
@@ -319,6 +327,10 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=n=>{n=Math.round(n);const s=Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");return (n<0?"-":"")+s+" BEF"};
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+/* pixel-art scenes & portraits (art/ folder); game keeps working if missing */
+const ART={cover:"art/cover.jpg",martine:"art/martine.jpg",alan:"art/alin.jpg",thomas:"art/thomas.jpg",
+  essene:"art/essene.jpg",zellik:"art/zellik.jpg",border:"art/border.jpg",market:"art/market.jpg",e40:"art/e40.jpg"};
+const artImg=(k,cls)=>'<img class="'+(cls||"art")+'" src="'+ART[k]+'" alt="" loading="lazy" onerror="this.remove()">';
 let G=null, UID=1;
 
 /* ============ STATE ============ */
@@ -743,13 +755,14 @@ function renderStart(){
   $("hdr").style.display="none";$("nav").style.display="none";
   const sv=loadSave();
   let h='<div style="padding-top:26px"></div><div class="neon">CarManager<small>ESSENE · BELGIË · 1995</small></div>'
+   +'<div class="hero">'+artImg("cover")+'</div>'
    +'<div class="parade">'+[0,0,0].map(()=>carArtIx(ri(0,CARS.length-1),ri(0,COLORS.length-1),104)).join("")+'</div>'
    +'<p class="center dim small">Tweedehands wagens. Verse papieren. Vragen stellen kost extra.</p>';
   if(sv&&!sv.over)h+='<div class="center" style="margin:14px 0"><button class="btn primary" onclick="contGame()">▶ Verder spelen (Week '+sv.week+", "+sv.year+')</button></div><hr>';
   h+='<h2 class="center" style="margin-top:18px">Kies je baas</h2>';
   for(const k in CHARS){const c=CHARS[k];
     h+='<div class="card charcard" onclick="pickChar(\''+k+'\')">'
-     +'<div class="row"><div class="face">'+c.face+'</div><div style="flex:1">'
+     +'<div class="row">'+artImg(k,"artface")+'<div style="flex:1">'
      +'<h3 style="margin:0">'+c.n+' <span class="dim small">· '+c.title+'</span></h3>'
      +'<div class="small dim">'+c.desc+'</div></div></div>'
      +'<div style="margin-top:8px">'+c.perks.map(p=>'<span class="pill '+(p[0]==="+"?"good":"bad")+'">'+p+'</span>').join("")+'</div>'
@@ -759,14 +772,14 @@ function renderStart(){
 }
 function contGame(){G=loadSave();render()}
 function pickChar(k){
-  modal("<b>"+CHARS[k].face+" "+CHARS[k].n+"</b> neemt de sleutels van het koertje in Essene. De asbak staat klaar, de frigo is gevuld met Red Bull.<br><br>Startkapitaal: <b>"+fmt(CHARS[k].cash)+"</b>",
+  modal('<div class="center">'+artImg(k,"artface")+'</div><b>'+CHARS[k].face+" "+CHARS[k].n+"</b> neemt de sleutels van het koertje in Essene. De asbak staat klaar, de frigo is gevuld met Red Bull.<br><br>Startkapitaal: <b>"+fmt(CHARS[k].cash)+"</b>",
    [{t:"Aan de slag",fn:()=>{closeModal();newGame(k)}},{t:"Toch niet",cls:"ghost",fn:closeModal}]);
 }
 
 /* ============ OFFICE ============ */
 function renderOffice(){
   const of=OFFICES[G.office];
-  let h='<div class="card"><div class="spread"><h2 style="margin:0">🏢 '+of.n+'</h2></div>'
+  let h='<div class="card">'+artImg(G.office===0?"essene":"zellik")+'<div class="spread"><h2 style="margin:0">🏢 '+of.n+'</h2></div>'
    +'<p class="small dim">'+of.desc+'</p>'
    +'<div class="row small"><span class="pill">Huur '+fmt(of.rent)+'/week</span>'
    +'<span class="pill">Reputatie ★ '+Math.round(G.rep)+'</span><span class="pill '+(G.heat>60?"bad":G.heat>30?"warn":"")+'">Heat 🔥 '+Math.round(G.heat)+'</span>'
@@ -794,7 +807,7 @@ function smoke(){if(G.smokes>=3)return;G.smokes++;G.heat=clamp(G.heat-1,0,100);
   toast(pick(["🚬 Ahh. Dat lucht op.","🚬 Peuk erbij aan halte Koudenberg.","🚬 De zenuwen zakken."]));render()}
 function redbull(){if(G.rb)return;G.cash-=60;G.rb=true;toast("🪽 Vleugels! Volgende onderhandeling +");render()}
 function upgradeOffice(){
-  modal("Verhuizen naar de showroom in <b>Zellik</b> voor <b>"+fmt(OFFICES[1].cost)+"</b>?<br><br>Meer passage, TL-verlichting, en een frigo die nooit leeg raakt. De huur is wel "+fmt(OFFICES[1].rent)+" per week.",
+  modal(artImg("zellik","art ev")+"Verhuizen naar de showroom in <b>Zellik</b> voor <b>"+fmt(OFFICES[1].cost)+"</b>?<br><br>Meer passage, TL-verlichting, en een frigo die nooit leeg raakt. De huur is wel "+fmt(OFFICES[1].rent)+" per week.",
   [{t:"Doen!",fn:()=>{G.cash-=OFFICES[1].cost;G.office=1;repAdd(8);log("Verhuisd naar de showroom in Zellik! Groot feest, iemand heeft zelfs taart meegebracht.");toast("🏢 Welkom in Zellik!");closeModal();render()}},
    {t:"Te duur",cls:"ghost",fn:closeModal}]);
 }
@@ -827,7 +840,7 @@ function goTrip(k){
 }
 function renderMarket(){
   const m=MARKETS[MK.k];
-  let h='<div class="card flat"><div class="spread"><h2 style="margin:0">'+m.fl+" "+m.city+'</h2></div>'
+  let h='<div class="card flat">'+(MK.k==="pl"||MK.k==="ua"?artImg("market"):"")+'<div class="spread"><h2 style="margin:0">'+m.fl+" "+m.city+'</h2></div>'
    +'<div class="small dim">Je loopt over het terrein. Motorkappen open, sterke koffie, sterkere verhalen.</div></div>';
   if(MK.cars.length===0)h+='<div class="card center dim">Alles bekeken. Tijd om naar huis te rijden.</div>';
   for(const c of MK.cars){
@@ -911,7 +924,7 @@ function arriveHome(){
   if(n>0)log("Thuis met "+n+" wagen(s). De monteur vindt meteen van alles onder de motorkappen.");
   else log("Met lege handen terug uit "+MARKETS[MK.k].n+". De reiskosten zijn wel op.");
   MK=null;
-  modal("<b>🏠 Terug thuis.</b><br>"+(n?("De "+(n>1?n+" wagens staan":"wagen staat")+" op het koertje. Je monteur loopt er al rond met een spiegel op een stok en een sigaret in zijn mondhoek."):"Volgende keer beter. De buschauffeur van Koudenberg lacht je uit."),
+  modal(artImg(G.office===0?"essene":"zellik","art ev")+"<b>🏠 Terug thuis.</b><br>"+(n?("De "+(n>1?n+" wagens staan":"wagen staat")+" op het koertje. Je monteur loopt er al rond met een spiegel op een stok en een sigaret in zijn mondhoek."):"Volgende keer beter. De buschauffeur van Koudenberg lacht je uit."),
    [{t:"Naar de garage",fn:()=>{closeModal();CUR="garage";endWeek();render()}}]);
 }
 function evCustoms(next){
@@ -920,14 +933,14 @@ function evCustoms(next){
   const risky=MK.bought.filter(c=>c.papers===2||c.hot);
   let danger=.1+.1*m.risk+(hasPlate?0:.4)+(pl&&pl.shady?.15:0)+risky.length*.18;
   if(hasPlate&&risky.length===0&&(!pl.shady)){
-    modal("<b>🛂 Grenspost.</b> De douanier bekijkt je <span class='plate'>"+pl.code+"</span>, knikt, en wuift je door. Saai. Perfect.",[{t:"Verder rijden",fn:()=>{closeModal();next()}}]);return;
+    modal(artImg("border","art ev")+"<b>🛂 Grenspost.</b> De douanier bekijkt je <span class='plate'>"+pl.code+"</span>, knikt, en wuift je door. Saai. Perfect.",[{t:"Verder rijden",fn:()=>{closeModal();next()}}]);return;
   }
   if(Math.random()>clamp(danger,.1,.9)){
-    modal("<b>🛂 Grenspost.</b> Lange rij, zenuwachtige vingers op het stuur"+(hasPlate?"":", en dat zonder ZZ-plaat")+"... maar de douanier heeft pauze over vijf minuten en wuift iedereen door. "+chr().n+" steekt opgelucht een sigaret op.",[{t:"Doorrijden",fn:()=>{closeModal();next()}}]);return;
+    modal(artImg("border","art ev")+"<b>🛂 Grenspost.</b> Lange rij, zenuwachtige vingers op het stuur"+(hasPlate?"":", en dat zonder ZZ-plaat")+"... maar de douanier heeft pauze over vijf minuten en wuift iedereen door. "+chr().n+" steekt opgelucht een sigaret op.",[{t:"Doorrijden",fn:()=>{closeModal();next()}}]);return;
   }
   const fine=(hasPlate?30000:60000)+risky.length*20000;
   const bribe=Math.round((12000+10000*m.risk)*(isCh("alan")?.7:1)/1000)*1000;
-  modal("<b>🛂 Grenspost. Controle.</b><br>De douanier stapt traag rond de wagens. "+(hasPlate?"":"\"Geen transitplaten?\" ")+(risky.length?"Hij bladert door de papieren van de "+esc(carName(risky[0]))+" en fronst. ":"")+"Hij kijkt je aan. Het soort blik dat een prijs heeft.",
+  modal(artImg("border","art ev")+"<b>🛂 Grenspost. Controle.</b><br>De douanier stapt traag rond de wagens. "+(hasPlate?"":"\"Geen transitplaten?\" ")+(risky.length?"Hij bladert door de papieren van de "+esc(carName(risky[0]))+" en fronst. ":"")+"Hij kijkt je aan. Het soort blik dat een prijs heeft.",
   [{t:"💶 Iets regelen ("+fmt(bribe)+")",cls:"shady",fn:()=>{
       if(G.cash-bribe<creditLimit()){toast("Geen cash genoeg om te 'regelen'.");return}
       G.cash-=bribe;
@@ -955,7 +968,7 @@ function evBreakdown(next){
    {t:"Doorsukkelen",cls:"ghost",fn:()=>{c.eng=clamp(c.eng-8,5,100);c.body=clamp(c.body-4,5,100);closeModal();next()}}]);
 }
 function evSnow(next){
-  modal("<b>🌨️ Rotweer.</b> Sneeuw op de E40-verte. Overnachten in een grauw motel (<b>"+fmt(3000)+"</b>) waar de ontbijtkoffie naar sigaretten smaakt. Toepasselijk.",
+  modal(artImg("e40","art ev")+"<b>🌨️ Rotweer.</b> Sneeuw op de E40-verte. Overnachten in een grauw motel (<b>"+fmt(3000)+"</b>) waar de ontbijtkoffie naar sigaretten smaakt. Toepasselijk.",
   [{t:"Overnachten",fn:()=>{G.cash-=3000;closeModal();next()}}]);
 }
 function evThief(next){
